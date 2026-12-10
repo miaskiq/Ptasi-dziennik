@@ -1,0 +1,179 @@
+@startuml
+scale 2
+title Ptasi Dziennik · Docelowy diagram klas
+
+skinparam packageStyle folder
+skinparam linetype polyline
+skinparam nodesep 31
+skinparam ranksep 24
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 15
+skinparam defaultFontColor #19372F
+skinparam titleFontSize 23
+skinparam packageBorderColor #ABC2B7
+skinparam packageBackgroundColor #F7FAF7
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #58806E
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam arrowColor #416858
+skinparam legendBorderColor transparent
+skinparam legendBackgroundColor #FFFFFF
+
+package ui {
+    class PtasiDziennikApp {
+        - expedition : Expedition
+        --
+        {static} + main(args : String[]) : void
+        + start(stage : Stage) : void
+        - showTerrainSelection() : void
+        - showMap() : void
+        - showObservation(point) : void
+        - showEquipment() : void
+        - showBirdGuide() : void
+        - showJournal() : void
+        - showSummary() : void
+    }
+    class ParkMapView {
+        - playerMarker : Node
+        --
+        ~ handleKeyPressed(event : KeyEvent) : void
+        - drawMap() : void
+        - updatePosition() : void
+    }
+}
+
+package game {
+    class Expedition {
+        - difficulty : DifficultyLevel
+        - equipment : Set<Equipment>
+        - completedPoints : Set<ObservationPoint>
+        - wrongAnswers : int
+        - replaysLeft : int
+        --
+        + movePlayer(dx : int, dy : int) : boolean
+        + replayCall() : void
+        + submitAnswer(species : BirdSpecies) : Result
+        + useEquipment(item : Equipment) : void
+        + finish() : void
+    }
+
+    class ParkWalk {
+        - x : int
+        - y : int
+        --
+        + moveBy(dx : int, dy : int) : boolean
+        + activePoint() : ObservationPoint
+        + nearestPoint() : ObservationPoint
+    }
+
+    class IdentificationService {
+        + createChoices(point, level) : List<BirdSpecies>
+        + identify(point, selectedSpecies) : Result
+    }
+
+    record Habitat {
+        name : String
+        mapWidth : int
+        mapHeight : int
+        points : List<ObservationPoint>
+    }
+
+    record ObservationPoint {
+        name : String
+        x : int
+        y : int
+        radius : int
+        species : BirdSpecies
+    }
+
+    enum BirdSpecies {
+        KRZYZOWKA, LYSKA, BOGATKA, …
+        --
+        - displayName : String
+        - latinName : String
+        - photoPath : String
+        - recordingPath : String
+        - description : String
+    }
+}
+
+package player {
+    class PlayerProgress {
+        - experience : int
+        - highestUnlockedLevel : DifficultyLevel
+        - discoveredSpecies : Set<BirdSpecies>
+        --
+        + restore(entries : List<Observation>) : void
+        + registerObservation(entry : Observation) : void
+        + canPlay(level : DifficultyLevel) : boolean
+    }
+
+    enum DifficultyLevel {
+        BEGINNER, INTERMEDIATE, ADVANCED
+        --
+        - minExperience : int
+        - answerCount : int
+        - replayLimit : int
+    }
+
+    enum Equipment {
+        BINOCULARS, SOUND_RECORDER
+        --
+        - displayName : String
+        - description : String
+    }
+}
+
+package audio {
+    class AudioManager {
+        - currentPlayer : MediaPlayer
+        --
+        + playCall(species : BirdSpecies) : void
+        + updatePosition(dx : int, dy : int) : void
+        + replay() : void
+        + stop() : void
+        - balance(dx : int) : double
+        - volume(distance : double) : double
+    }
+}
+
+package journal {
+    class CsvJournal {
+        - file : Path
+        --
+        + append(entry : Observation) : void
+        + load() : List<Observation>
+    }
+
+    record Observation {
+        date : LocalDate
+        place : String
+        species : String
+    }
+}
+
+PtasiDziennikApp *-left- ParkMapView
+PtasiDziennikApp --> Expedition
+ParkMapView ..> ParkWalk
+Expedition *-- ParkWalk
+Expedition --> IdentificationService
+Expedition -right-> PlayerProgress
+Expedition -up-> CsvJournal
+Expedition -up-> AudioManager
+ParkWalk --> Habitat
+Habitat *-right- "1..*" ObservationPoint
+ObservationPoint -right-> BirdSpecies
+PlayerProgress --> DifficultyLevel
+CsvJournal -right-> Observation
+
+' Połączenia ukryte służą wyłącznie do ustawienia układu.
+DifficultyLevel -[hidden]right- Equipment
+AudioManager -[hidden]right- CsvJournal
+
+legend bottom
+  C  klasa      E  typ wyliczeniowy      R  rekord
+  Result oznacza rekord IdentificationService.Result.
+endlegend
+@enduml
